@@ -1,0 +1,847 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import Image from 'next/image';
+import {
+  Settings,
+  Globe,
+  Palette,
+  Bell,
+  Shield,
+  Save,
+  Upload,
+  Check,
+  MonitorPlay,
+  Loader2,
+  PanelBottom,
+  MenuSquare
+} from 'lucide-react';
+
+export default function EpaperSettings() {
+  const [activeTab, setActiveTab] = useState('general');
+  const [saved, setSaved] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  const [settings, setSettings] = useState({
+    siteName: 'Tehelkanews Telugu Daily',
+    tagline: '',
+    siteUrl: 'https://Tehelkanewsa.com',
+    email: 'contact@Tehelkanewsa.com',
+    phone: '+91 9876543210',
+    address: 'Vijayawada, Andhra Pradesh, India',
+    timezone: 'Asia/Kolkata',
+    language: 'te',
+    primaryColor: '#1721d8',
+    secondaryColor: '#2D2D2D',
+    logoUrl: '',
+    enableNotifications: true,
+    enableWatermark: true,
+    watermarkText: 'Tehelkanews',
+    watermarkLogoUrl: '',
+    pdfQuality: 'high',
+    imageQuality: 'high',
+    adEnabled: false,
+    adType: 'custom',
+    googleAdCode: '',
+    customAdImage: '',
+    customAdLink: '',
+    headerHeight: 56,
+    footerHeight: 64,
+    pageFlipSoundEnabled: true,
+    enableMenuBar: true,
+    menuLinks: [] as { label: string; url: string }[],
+    footerHeadOfficeTitle: 'Head Office (Tehelkanews Media)',
+    footerDescription: '',
+    footerLinks: [] as { label: string; url: string }[],
+    footerDisclaimer: '',
+    footerCopyrightText: '',
+    footerDeveloperText: '',
+    footerDeveloperUrl: '',
+  });
+
+  useEffect(() => {
+    const fetchSettings = async () => {
+      try {
+        const response = await fetch('/api/settings');
+        const data = await response.json();
+        if (data.success && data.settings) {
+          setSettings(prev => ({ ...prev, ...data.settings }));
+        }
+      } catch (error) {
+        console.error('Failed to fetch settings', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchSettings();
+  }, []);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const response = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(settings)
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        setSaved(true);
+        setTimeout(() => setSaved(false), 3000);
+      }
+    } catch (error) {
+      console.error('Failed to save settings', error);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAdImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const response = await fetch('/api/upload/image', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await response.json();
+      if (data.success && data.url) {
+        setSettings(prev => ({ ...prev, customAdImage: data.url }));
+      }
+    } catch (error) {
+      console.error('Failed to upload ad image', error);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingLogo(true);
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const response = await fetch('/api/upload/image', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await response.json();
+      if (data.success && data.url) {
+        setSettings(prev => ({ ...prev, logoUrl: data.url }));
+      }
+    } catch (error) {
+      console.error('Failed to upload logo image', error);
+      alert('Failed to upload logo image');
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
+  const [uploadingWatermark, setUploadingWatermark] = useState(false);
+
+  const handleWatermarkUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingWatermark(true);
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const response = await fetch('/api/upload/image', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await response.json();
+      if (data.success && data.url) {
+        setSettings(prev => ({ ...prev, watermarkLogoUrl: data.url }));
+      }
+    } catch (error) {
+      console.error('Failed to upload watermark image', error);
+      alert('Failed to upload watermark image');
+    } finally {
+      setUploadingWatermark(false);
+    }
+  };
+
+  const tabs = [
+    { id: 'general', name: 'General', icon: Settings },
+    { id: 'appearance', name: 'Appearance', icon: Palette },
+    { id: 'notifications', name: 'Notifications', icon: Bell },
+    { id: 'security', name: 'Security', icon: Shield },
+    { id: 'ads', name: 'Advertisements', icon: MonitorPlay },
+    { id: 'menu', name: 'Menu', icon: MenuSquare },
+    { id: 'footer', name: 'Footer', icon: PanelBottom },
+  ];
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-[#3b5bdb]" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Page Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-800">ePaper Settings</h1>
+          <p className="text-gray-500 text-sm mt-1">Configure your ePaper platform</p>
+        </div>
+        <button
+          onClick={handleSave}
+          disabled={saving}
+          className="flex items-center gap-2 bg-[#3b5bdb] text-white px-5 py-2.5 rounded-xl font-semibold hover:bg-[#364fc7] transition-colors shadow-lg shadow-[#3b5bdb]/20 disabled:opacity-70"
+        >
+          {saving ? <Loader2 size={18} className="animate-spin" /> : saved ? <Check size={18} /> : <Save size={18} />}
+          {saving ? 'Saving...' : saved ? 'Saved!' : 'Save Changes'}
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        {/* Tabs Sidebar */}
+        <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 h-fit">
+          <nav className="space-y-1">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-left ${activeTab === tab.id
+                  ? 'bg-[#3b5bdb] text-white'
+                  : 'text-gray-600 hover:bg-gray-50'
+                  }`}
+              >
+                <tab.icon size={20} />
+                <span className="font-medium">{tab.name}</span>
+              </button>
+            ))}
+          </nav>
+        </div>
+
+        {/* Settings Content */}
+        <div className="lg:col-span-3 bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          {activeTab === 'general' && (
+            <div className="space-y-6">
+              <h2 className="text-lg font-bold text-gray-800 pb-4 border-b">General Settings</h2>
+
+              <div className="flex flex-col md:flex-row gap-6 p-4 bg-gray-50 rounded-xl">
+                {/* Site Logo */}
+                <div className="flex-1 flex items-center gap-6">
+                  <div className="w-20 h-20 relative bg-white rounded-xl shadow-sm shrink-0">
+                    <Image src={settings.logoUrl || "/logo.png"} alt="Logo" fill className="object-contain p-2" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-gray-800">Site Logo</h3>
+                    <p className="text-sm text-gray-500 mb-2">Upload your ePaper logo</p>
+                    <label className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium cursor-pointer hover:bg-gray-50 max-w-max">
+                      {uploadingLogo ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
+                      {uploadingLogo ? 'Uploading...' : 'Upload New Logo'}
+                      <input type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} disabled={uploadingLogo} />
+                    </label>
+                  </div>
+                </div>
+
+                {/* Watermark Logo URL */}
+                <div className="flex-1">
+                  <h3 className="font-semibold text-gray-800">Watermark Logo URL</h3>
+                  <p className="text-sm text-gray-500 mb-2">Upload or paste URL for cropped/shared images</p>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      placeholder="https://example.com/logo.png"
+                      value={settings.watermarkLogoUrl || ''}
+                      onChange={(e) => setSettings(prev => ({ ...prev, watermarkLogoUrl: e.target.value }))}
+                      className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                    />
+                    <label className="flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium cursor-pointer hover:bg-gray-50 shrink-0">
+                      {uploadingWatermark ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
+                      {uploadingWatermark ? 'Uploading...' : 'Upload'}
+                      <input type="file" accept="image/*" className="hidden" onChange={handleWatermarkUpload} disabled={uploadingWatermark} />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Site Name</label>
+                  <input
+                    type="text"
+                    value={settings.siteName}
+                    onChange={(e) => setSettings(prev => ({ ...prev, siteName: e.target.value }))}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Tagline</label>
+                  <input
+                    type="text"
+                    value={settings.tagline}
+                    onChange={(e) => setSettings(prev => ({ ...prev, tagline: e.target.value }))}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Site URL</label>
+                  <input
+                    type="url"
+                    value={settings.siteUrl}
+                    onChange={(e) => setSettings(prev => ({ ...prev, siteUrl: e.target.value }))}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Contact Email</label>
+                  <input
+                    type="email"
+                    value={settings.email}
+                    onChange={(e) => setSettings(prev => ({ ...prev, email: e.target.value }))}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Phone Number</label>
+                  <input
+                    type="tel"
+                    value={settings.phone}
+                    onChange={(e) => setSettings(prev => ({ ...prev, phone: e.target.value }))}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Timezone</label>
+                  <select
+                    value={settings.timezone}
+                    onChange={(e) => setSettings(prev => ({ ...prev, timezone: e.target.value }))}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                  >
+                    <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
+                    <option value="UTC">UTC</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Address</label>
+                <textarea
+                  value={settings.address}
+                  onChange={(e) => setSettings(prev => ({ ...prev, address: e.target.value }))}
+                  rows={2}
+                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb] resize-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-100 mt-4">
+                <div>
+                  <h3 className="font-semibold text-gray-800">Page Flip Sound</h3>
+                  <p className="text-sm text-gray-500">Enable sound effect when turning pages</p>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="sr-only peer"
+                    checked={settings.pageFlipSoundEnabled}
+                    onChange={(e) => setSettings(prev => ({ ...prev, pageFlipSoundEnabled: e.target.checked }))}
+                  />
+                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#3b5bdb]/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#3b5bdb]"></div>
+                </label>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'appearance' && (
+            <div className="space-y-6">
+              {/* Unchanged Appearance Settings Body */}
+              <h2 className="text-lg font-bold text-gray-800 pb-4 border-b">Appearance Settings</h2>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Primary Color</label>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="color"
+                      value={settings.primaryColor}
+                      onChange={(e) => setSettings(prev => ({ ...prev, primaryColor: e.target.value }))}
+                      className="w-12 h-12 rounded-lg cursor-pointer"
+                    />
+                    <input
+                      type="text"
+                      value={settings.primaryColor}
+                      onChange={(e) => setSettings(prev => ({ ...prev, primaryColor: e.target.value }))}
+                      className="flex-1 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Secondary Color</label>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="color"
+                      value={settings.secondaryColor}
+                      onChange={(e) => setSettings(prev => ({ ...prev, secondaryColor: e.target.value }))}
+                      className="w-12 h-12 rounded-lg cursor-pointer"
+                    />
+                    <input
+                      type="text"
+                      value={settings.secondaryColor}
+                      onChange={(e) => setSettings(prev => ({ ...prev, secondaryColor: e.target.value }))}
+                      className="flex-1 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Header Logo Height (px)</label>
+                  <input
+                    type="number"
+                    min="20"
+                    max="200"
+                    value={settings.headerHeight || 56}
+                    onChange={(e) => setSettings(prev => ({ ...prev, headerHeight: parseInt(e.target.value) || 56 }))}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Footer Logo Height (px)</label>
+                  <input
+                    type="number"
+                    min="20"
+                    max="200"
+                    value={settings.footerHeight || 64}
+                    onChange={(e) => setSettings(prev => ({ ...prev, footerHeight: parseInt(e.target.value) || 64 }))}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
+                  <div>
+                    <h3 className="font-semibold text-gray-800">Enable Watermark</h3>
+                    <p className="text-sm text-gray-500">Add watermark to downloaded images</p>
+                  </div>
+                  <button
+                    onClick={() => setSettings(prev => ({ ...prev, enableWatermark: !prev.enableWatermark }))}
+                    className={`w-12 h-6 rounded-full transition-colors ${settings.enableWatermark ? 'bg-[#3b5bdb]' : 'bg-gray-300'}`}
+                  >
+                    <div className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${settings.enableWatermark ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                  </button>
+                </div>
+
+                {settings.enableWatermark && (
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Watermark Text</label>
+                    <input
+                      type="text"
+                      value={settings.watermarkText}
+                      onChange={(e) => setSettings(prev => ({ ...prev, watermarkText: e.target.value }))}
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                    />
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">PDF Quality</label>
+                    <select
+                      value={settings.pdfQuality}
+                      onChange={(e) => setSettings(prev => ({ ...prev, pdfQuality: e.target.value }))}
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                    >
+                      <option value="low">Low (Fast)</option>
+                      <option value="medium">Medium</option>
+                      <option value="high">High (Best)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Image Quality</label>
+                    <select
+                      value={settings.imageQuality}
+                      onChange={(e) => setSettings(prev => ({ ...prev, imageQuality: e.target.value }))}
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                    >
+                      <option value="low">Low (Fast)</option>
+                      <option value="medium">Medium</option>
+                      <option value="high">High (Best)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'notifications' && (
+            <div className="space-y-6">
+              <h2 className="text-lg font-bold text-gray-800 pb-4 border-b">Notification Settings</h2>
+
+              <div className="space-y-4">
+                <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
+                  <div>
+                    <h3 className="font-semibold text-gray-800">Push Notifications</h3>
+                    <p className="text-sm text-gray-500">Send notifications for new editions</p>
+                  </div>
+                  <button
+                    onClick={() => setSettings(prev => ({ ...prev, enableNotifications: !prev.enableNotifications }))}
+                    className={`w-12 h-6 rounded-full transition-colors ${settings.enableNotifications ? 'bg-[#3b5bdb]' : 'bg-gray-300'}`}
+                  >
+                    <div className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${settings.enableNotifications ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'security' && (
+            <div className="space-y-6">
+              <h2 className="text-lg font-bold text-gray-800 pb-4 border-b">Security Settings</h2>
+
+              <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-xl">
+                <h3 className="font-semibold text-yellow-800">Change Admin Password</h3>
+                <p className="text-sm text-yellow-600 mb-4">Update your admin account password</p>
+                <div className="space-y-3">
+                  <input
+                    type="password"
+                    placeholder="Current Password"
+                    className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                  />
+                  <input
+                    type="password"
+                    placeholder="New Password"
+                    className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                  />
+                  <input
+                    type="password"
+                    placeholder="Confirm New Password"
+                    className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                  />
+                  <button className="px-5 py-2.5 bg-yellow-500 text-white font-semibold rounded-xl hover:bg-yellow-600 transition-colors">
+                    Update Password
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'ads' && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between pb-4 border-b">
+                <h2 className="text-lg font-bold text-gray-800">Sidebar Advertisement</h2>
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-medium text-gray-600">Enable Ads</span>
+                  <button
+                    onClick={() => setSettings(prev => ({ ...prev, adEnabled: !prev.adEnabled }))}
+                    className={`w-12 h-6 rounded-full transition-colors ${settings.adEnabled ? 'bg-green-500' : 'bg-gray-300'}`}
+                  >
+                    <div className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${settings.adEnabled ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                  </button>
+                </div>
+              </div>
+
+              {settings.adEnabled && (
+                <div className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-3">Advertisement Type</label>
+                    <div className="flex gap-4">
+                      <label className={`flex-1 flex items-center gap-3 p-4 border rounded-xl cursor-pointer transition-all ${settings.adType === 'google' ? 'border-[#3b5bdb] bg-[#3b5bdb]/5' : 'border-gray-200 hover:border-gray-300'}`}>
+                        <input
+                          type="radio"
+                          name="adType"
+                          value="google"
+                          checked={settings.adType === 'google'}
+                          onChange={() => setSettings(prev => ({ ...prev, adType: 'google' }))}
+                          className="w-4 h-4 text-[#3b5bdb]"
+                        />
+                        <span className="font-semibold text-gray-800">Google Ad (HTML/Script)</span>
+                      </label>
+                      <label className={`flex-1 flex items-center gap-3 p-4 border rounded-xl cursor-pointer transition-all ${settings.adType === 'custom' ? 'border-[#3b5bdb] bg-[#3b5bdb]/5' : 'border-gray-200 hover:border-gray-300'}`}>
+                        <input
+                          type="radio"
+                          name="adType"
+                          value="custom"
+                          checked={settings.adType === 'custom'}
+                          onChange={() => setSettings(prev => ({ ...prev, adType: 'custom' }))}
+                          className="w-4 h-4 text-[#3b5bdb]"
+                        />
+                        <span className="font-semibold text-gray-800">Custom Image Ad</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  {settings.adType === 'google' && (
+                    <div className="space-y-2">
+                      <label className="block text-sm font-semibold text-gray-700">Google Ad Code Snippet</label>
+                      <p className="text-xs text-gray-500 mb-2">Paste your AdSense or custom ad HTML/JS script here. Ensure it fits the sidebar reasonably.</p>
+                      <textarea
+                        value={settings.googleAdCode}
+                        onChange={(e) => setSettings(prev => ({ ...prev, googleAdCode: e.target.value }))}
+                        rows={6}
+                        placeholder="<!-- Paste your ad code here -->"
+                        className="w-full px-4 py-3 bg-gray-50 border border-gray-200 font-mono text-sm rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                      />
+                    </div>
+                  )}
+
+                  {settings.adType === 'custom' && (
+                    <div className="space-y-4">
+                      <div className="flex gap-6 p-4 border border-gray-200 rounded-xl items-start">
+                        <div className="w-32 h-40 shrink-0 bg-gray-100 rounded-lg flex items-center justify-center relative overflow-hidden border border-gray-200">
+                          {settings.customAdImage ? (
+                            <Image src={settings.customAdImage} alt="Ad Preview" fill className="object-cover" />
+                          ) : (
+                            <span className="text-gray-400 text-xs text-center px-2">No Image Selected<br />(Prefer 300x250)</span>
+                          )}
+                        </div>
+                        <div className="flex-1 space-y-4">
+                          <div>
+                            <h4 className="text-sm font-semibold text-gray-800 mb-1">Ad Banner Image</h4>
+                            <p className="text-xs text-gray-500 mb-3">Upload an image file (JPG, PNG, GIF) to display in the sidebar.</p>
+                            <label className={`inline-flex items-center gap-2 px-4 py-2 ${uploading ? 'bg-gray-100 text-gray-400' : 'bg-white text-gray-700 hover:bg-gray-50 cursor-pointer'} border border-gray-200 rounded-lg text-sm font-medium transition-colors`}>
+                              {uploading ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
+                              {uploading ? 'Uploading...' : 'Upload Image'}
+                              <input type="file" accept="image/*" className="hidden" onChange={handleAdImageUpload} disabled={uploading} />
+                            </label>
+                          </div>
+
+                          <div className="pt-2">
+                            <label className="block text-sm font-semibold text-gray-700 mb-1">Click URL</label>
+                            <p className="text-xs text-gray-500 mb-2">Where users should go when they click the ad.</p>
+                            <input
+                              type="url"
+                              placeholder="https://example.com"
+                              value={settings.customAdLink}
+                              onChange={(e) => setSettings(prev => ({ ...prev, customAdLink: e.target.value }))}
+                              className="w-full px-4 py-2 border border-gray-200 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'menu' && (
+            <div className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300">
+              <div className="flex items-center justify-between pb-4 border-b">
+                <h2 className="text-lg font-bold text-gray-800">Menu Bar Settings</h2>
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-medium text-gray-600">Enable Menu Bar</span>
+                  <button
+                    onClick={() => setSettings(prev => ({ ...prev, enableMenuBar: !prev.enableMenuBar }))}
+                    className={`w-12 h-6 rounded-full transition-colors ${settings.enableMenuBar ? 'bg-green-500' : 'bg-gray-300'}`}
+                  >
+                    <div className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${settings.enableMenuBar ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                  </button>
+                </div>
+              </div>
+
+              {settings.enableMenuBar && (
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="block text-sm font-semibold text-gray-700">Menu Navigation Links</label>
+                    <button
+                      onClick={() => {
+                        const newLinks = [...(settings.menuLinks || []), { label: '', url: '' }];
+                        setSettings(prev => ({ ...prev, menuLinks: newLinks }));
+                      }}
+                      className="text-sm text-[#3b5bdb] font-medium hover:underline"
+                    >
+                      + Add Link
+                    </button>
+                  </div>
+                  <div className="space-y-3 bg-gray-50 p-4 rounded-xl border border-gray-100">
+                    {(!settings.menuLinks || settings.menuLinks.length === 0) ? (
+                      <p className="text-sm text-gray-500 italic">No menu links added.</p>
+                    ) : (
+                      settings.menuLinks.map((link: any, index: number) => (
+                        <div key={index} className="flex gap-3">
+                          <input
+                            type="text"
+                            placeholder="Label (e.g. HOME)"
+                            value={link.label}
+                            onChange={(e) => {
+                              const newLinks = [...settings.menuLinks];
+                              newLinks[index].label = e.target.value;
+                              setSettings(prev => ({ ...prev, menuLinks: newLinks }));
+                            }}
+                            className="flex-1 px-4 py-2 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                          />
+                          <input
+                            type="text"
+                            placeholder="URL (e.g. /?category=daily)"
+                            value={link.url}
+                            onChange={(e) => {
+                              const newLinks = [...settings.menuLinks];
+                              newLinks[index].url = e.target.value;
+                              setSettings(prev => ({ ...prev, menuLinks: newLinks }));
+                            }}
+                            className="flex-1 px-4 py-2 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                          />
+                          <button
+                            onClick={() => {
+                              const newLinks = settings.menuLinks.filter((_: any, i: number) => i !== index);
+                              setSettings(prev => ({ ...prev, menuLinks: newLinks }));
+                            }}
+                            className="px-3 py-2 text-red-500 bg-red-50 hover:bg-red-100 rounded-lg font-medium transition-colors"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'footer' && (
+            <div className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300">
+              <h2 className="text-lg font-bold text-gray-800 pb-4 border-b">Footer Settings</h2>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Head Office Title</label>
+                <input
+                  type="text"
+                  value={settings.footerHeadOfficeTitle || ''}
+                  onChange={(e) => setSettings(prev => ({ ...prev, footerHeadOfficeTitle: e.target.value }))}
+                  placeholder="e.g. Head Office (Tehelkanews Media)"
+                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Footer Description</label>
+                <textarea
+                  value={settings.footerDescription || ''}
+                  onChange={(e) => setSettings(prev => ({ ...prev, footerDescription: e.target.value }))}
+                  rows={3}
+                  placeholder="Short description of your brand..."
+                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb] resize-none"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-sm font-semibold text-gray-700">Footer Navigation Links</label>
+                  <button
+                    onClick={() => {
+                      const newLinks = [...(settings.footerLinks || []), { label: '', url: '' }];
+                      setSettings(prev => ({ ...prev, footerLinks: newLinks }));
+                    }}
+                    className="text-sm text-[#3b5bdb] font-medium hover:underline"
+                  >
+                    + Add Link
+                  </button>
+                </div>
+                <div className="space-y-3 bg-gray-50 p-4 rounded-xl border border-gray-100">
+                  {(!settings.footerLinks || settings.footerLinks.length === 0) ? (
+                    <p className="text-sm text-gray-500 italic">No navigation links added.</p>
+                  ) : (
+                    settings.footerLinks.map((link: any, index: number) => (
+                      <div key={index} className="flex gap-3">
+                        <input
+                          type="text"
+                          placeholder="Label (e.g. Home)"
+                          value={link.label}
+                          onChange={(e) => {
+                            const newLinks = [...settings.footerLinks];
+                            newLinks[index].label = e.target.value;
+                            setSettings(prev => ({ ...prev, footerLinks: newLinks }));
+                          }}
+                          className="flex-1 px-4 py-2 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                        />
+                        <input
+                          type="text"
+                          placeholder="URL (e.g. /home)"
+                          value={link.url}
+                          onChange={(e) => {
+                            const newLinks = [...settings.footerLinks];
+                            newLinks[index].url = e.target.value;
+                            setSettings(prev => ({ ...prev, footerLinks: newLinks }));
+                          }}
+                          className="flex-1 px-4 py-2 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                        />
+                        <button
+                          onClick={() => {
+                            const newLinks = settings.footerLinks.filter((_: any, i: number) => i !== index);
+                            setSettings(prev => ({ ...prev, footerLinks: newLinks }));
+                          }}
+                          className="px-3 py-2 text-red-500 bg-red-50 hover:bg-red-100 rounded-lg font-medium transition-colors"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Disclaimer Text (Bottom Footer)</label>
+                <textarea
+                  value={settings.footerDisclaimer || ''}
+                  onChange={(e) => setSettings(prev => ({ ...prev, footerDisclaimer: e.target.value }))}
+                  rows={4}
+                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb] resize-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Copyright Text</label>
+                  <input
+                    type="text"
+                    value={settings.footerCopyrightText || ''}
+                    onChange={(e) => setSettings(prev => ({ ...prev, footerCopyrightText: e.target.value }))}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Developer Text</label>
+                    <input
+                      type="text"
+                      value={settings.footerDeveloperText || ''}
+                      onChange={(e) => setSettings(prev => ({ ...prev, footerDeveloperText: e.target.value }))}
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Developer URL</label>
+                    <input
+                      type="url"
+                      value={settings.footerDeveloperUrl || ''}
+                      onChange={(e) => setSettings(prev => ({ ...prev, footerDeveloperUrl: e.target.value }))}
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3b5bdb]/20 focus:border-[#3b5bdb]"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+        </div>
+      </div>
+    </div>
+  );
+}
